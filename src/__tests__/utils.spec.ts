@@ -4,6 +4,10 @@ import {
   getVersionsContentInDiff,
   replaceAppDetails,
   getChangelogURL,
+  getReleasesFileURL,
+  getDiffURL,
+  getBinaryFileURL,
+  removeAppPathPrefix,
 } from '../utils'
 
 describe('getVersionsContentInDiff', () => {
@@ -131,4 +135,102 @@ describe('replaceAppDetails ', () => {
       expect(replaceAppDetails(path, appName, appPackage)).toEqual(newPath)
     }
   )
+})
+
+describe('getReleasesFileURL', () => {
+  const { RN, RNM, RNW } = PACKAGE_NAMES
+  test.each([
+    [
+      RN,
+      'https://raw.githubusercontent.com/react-native-community/rn-diff-purge/master/RELEASES',
+    ],
+    [
+      RNM,
+      'https://raw.githubusercontent.com/acoates-ms/rnw-diff/master/RELEASES_MAC',
+    ],
+    [
+      RNW,
+      'https://raw.githubusercontent.com/acoates-ms/rnw-diff/master/RELEASES',
+    ],
+  ])('getReleasesFileURL("%s") -> %s', (packageName, url) => {
+    expect(getReleasesFileURL({ packageName })).toEqual(url)
+  })
+})
+
+describe('getDiffURL', () => {
+  const { RN, RNM, RNW } = PACKAGE_NAMES
+  test.each([
+    [
+      RN,
+      'cpp',
+      'https://raw.githubusercontent.com/react-native-community/rn-diff-purge/diffs/diffs/0.76.0..0.77.0.diff',
+    ],
+    [
+      RNM,
+      'cpp',
+      'https://raw.githubusercontent.com/acoates-ms/rnw-diff/diffs/diffs/mac/0.76.0..0.77.0.diff',
+    ],
+    [
+      RNW,
+      'cs',
+      'https://raw.githubusercontent.com/acoates-ms/rnw-diff/diffs/diffs/cs/0.76.0..0.77.0.diff',
+    ],
+  ])(
+    'getDiffURL("%s", "%s") -> %s',
+    (packageName, language, url) => {
+      expect(
+        getDiffURL({
+          packageName,
+          language,
+          fromVersion: '0.76.0',
+          toVersion: '0.77.0',
+        })
+      ).toEqual(url)
+    }
+  )
+})
+
+describe('getBinaryFileURL', () => {
+  const { RN, RNM, RNW } = PACKAGE_NAMES
+  const path = 'RnDiffApp/ios/RnDiffApp/Images.xcassets/AppIcon.appiconset/Contents.json'
+  test.each([
+    [
+      RN,
+      'cpp',
+      `https://raw.githubusercontent.com/react-native-community/rn-diff-purge/release/0.77.0/${path}`,
+    ],
+    [
+      RNM,
+      'cpp',
+      `https://raw.githubusercontent.com/acoates-ms/rnw-diff/release/mac/0.77.0/${path}`,
+    ],
+    [
+      RNW,
+      'cs',
+      `https://raw.githubusercontent.com/acoates-ms/rnw-diff/release/cs/0.77.0/${path}`,
+    ],
+  ])(
+    'getBinaryFileURL("%s", "%s") -> %s',
+    (packageName, language, url) => {
+      expect(
+        getBinaryFileURL({
+          packageName,
+          language,
+          version: '0.77.0',
+          path,
+        })
+      ).toEqual(url)
+    }
+  )
+})
+
+describe('removeAppPathPrefix', () => {
+  test.each([
+    ['RnDiffApp/ios/RnDiffApp/main.m', undefined, 'ios/RnDiffApp/main.m'],
+    ['RnDiffApp/android/app/build.gradle', undefined, 'android/app/build.gradle'],
+    ['android/app/build.gradle', undefined, 'android/app/build.gradle'],
+    ['MyApp/ios/MyApp/main.m', 'MyApp', 'ios/MyApp/main.m'],
+  ])('removeAppPathPrefix("%s", "%s") -> %s', (path, appName, expected) => {
+    expect(removeAppPathPrefix(path, appName)).toEqual(expected)
+  })
 })
